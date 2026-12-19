@@ -29,13 +29,13 @@ CSV files are written to `output/`.
 | Date | `YYYY-MM-DD` |
 | Time | Taken from the title, for example `2-5pm` |
 | Location | Venue name |
-| Type | `Fun Sesh` or `Training` from the title. Defaults to `Fun Sesh` |
+| Type | `Fun Sesh`, `Training`, or `Friendly match` from the title. Defaults to `Fun Sesh` |
 | Total amount | Session total |
 | Confirmed players | Number of players who joined |
 | Shared fee | Amount each confirmed player owes |
 | Player | Player name. A plus-one is written as `Name (Host +1)` |
 | Player URL | Profile URL. Guests without a Reclub account are left blank. A plus-one uses the host's profile URL |
-| Game URL | Meet URL |
+| Game URL | The meet URL as given, including a private-meet `?at=` token |
 
 ## Fees
 
