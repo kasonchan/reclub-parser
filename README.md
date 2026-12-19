@@ -29,7 +29,7 @@ CSV files are written to `output/`.
 | Date | `YYYY-MM-DD` |
 | Time | Taken from the title, for example `2-5pm` |
 | Location | Venue name |
-| Type | `Fun Sesh` or `Training` from the title. Defaults to `Fun Sesh` |
+| Type | `Fun Sesh`, `Training`, or `Friendly match` from the title. Defaults to `Fun Sesh` |
 | Total amount | Session total |
 | Confirmed players | Number of players who joined |
 | Shared fee | Amount each confirmed player owes |
