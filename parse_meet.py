@@ -23,6 +23,7 @@ confirmed count.
 Usage:
     python3 parse_meet.py https://reclub.co/m/5REP8G
     python3 parse_meet.py URL [URL ...] --output-dir output
+    python3 parse_meet.py --from-csv games.csv
 """
 
 from __future__ import annotations
@@ -401,13 +402,46 @@ def parse_source(source: str) -> tuple[dict, list[dict]]:
     return session_rows(bundle, page_url or source)
 
 
+def read_game_urls(csv_path: Path) -> list[str]:
+    with csv_path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames or "Game URL" not in reader.fieldnames:
+            raise ValueError(f"{csv_path} has no Game URL column.")
+        urls: list[str] = []
+        seen: set[str] = set()
+        for row in reader:
+            url = (row.get("Game URL") or "").strip()
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            urls.append(url)
+    if not urls:
+        raise ValueError(f"{csv_path} has no Game URL values.")
+    return urls
+
+
+def unique_sources(sources: list[str]) -> list[str]:
+    unique: list[str] = []
+    seen: set[str] = set()
+    for source in sources:
+        if source in seen:
+            continue
+        seen.add(source)
+        unique.append(source)
+    return unique
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Parse Reclub game sessions into CSV files.")
     parser.add_argument(
         "sources",
         nargs="*",
-        default=["https://reclub.co/m/5REP8G"],
         help="Meet page URL(s), or a path to saved HTML. Defaults to https://reclub.co/m/5REP8G.",
+    )
+    parser.add_argument(
+        "--from-csv",
+        metavar="CSV",
+        help="Read Game URL values from a CSV file and parse each meet.",
     )
     parser.add_argument(
         "-o",
@@ -418,8 +452,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     output_dir = Path(args.output_dir)
 
+    sources = list(args.sources)
+    if args.from_csv:
+        try:
+            sources.extend(read_game_urls(Path(args.from_csv)))
+        except Exception as exc:
+            print(f"Failed to read {args.from_csv}: {exc}", file=sys.stderr)
+            return 1
+    elif not sources:
+        sources = ["https://reclub.co/m/5REP8G"]
+    sources = unique_sources(sources)
+
     exit_code = 0
-    for source in args.sources:
+    for source in sources:
         try:
             session, rows = parse_source(source)
         except Exception as exc:

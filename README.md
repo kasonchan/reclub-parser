@@ -11,6 +11,7 @@ Python 3.9 or later. The parser uses only the standard library.
 ```bash
 python3 parse_meet.py https://reclub.co/m/5REP8G
 python3 parse_meet.py URL [URL ...] --output-dir output
+python3 parse_meet.py --from-csv games.csv
 ```
 
 Private meets need the access token from the page URL:
@@ -18,6 +19,8 @@ Private meets need the access token from the page URL:
 ```bash
 python3 parse_meet.py "https://reclub.co/m/HSCDNJ?at=H9E7AZYS"
 ```
+
+`--from-csv` reads a `Game URL` column. Other columns are ignored, blank rows are skipped, and a repeated URL is parsed once. A generated CSV can be reused, including private meets, because Game URL keeps the `?at=` token.
 
 CSV files are written to `output/`.
 
