@@ -1,0 +1,74 @@
+name: Parse meet
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_url:
+        description: Game URL
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out parser
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Parse meet
+        env:
+          GAME_URL: ${{ inputs.game_url }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          url = os.environ["GAME_URL"].strip()
+          pattern = r"https://(?:www\.)?reclub\.co/m/[A-Za-z0-9]+(?:\?at=[A-Za-z0-9]+)?"
+          if not re.fullmatch(pattern, url):
+              print("Game URL must be a Reclub meet URL.", file=sys.stderr)
+              sys.exit(1)
+          PY
+          python3 parse_meet.py "$GAME_URL" --output-dir "$RUNNER_TEMP/parsed"
+
+      - name: Store CSV in reclub-records
+        env:
+          RECORDS_DEPLOY_KEY: ${{ secrets.RECORDS_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/parsed/*.csv)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Expected one CSV, found ${#files[@]}." >&2
+            exit 1
+          fi
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$RECORDS_DEPLOY_KEY" > ~/.ssh/reclub_records
+          chmod 600 ~/.ssh/reclub_records
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/reclub_records -o IdentitiesOnly=yes"
+
+          git clone --branch main git@github.com:kasonchan/reclub-records.git "$RUNNER_TEMP/records"
+          mkdir -p "$RUNNER_TEMP/records/output"
+          cp "${files[0]}" "$RUNNER_TEMP/records/output/"
+
+          cd "$RUNNER_TEMP/records"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output
+          if git diff --cached --quiet; then
+            echo "CSV is unchanged."
+            exit 0
+          fi
+          git commit -m "Store $(basename "${files[0]}")"
+          git push origin main
