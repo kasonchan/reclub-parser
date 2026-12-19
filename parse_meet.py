@@ -335,7 +335,13 @@ def session_rows(bundle: dict, page_url: str) -> tuple[dict, list[dict]]:
     url_match = MEET_URL_RE.search(page_url or "")
     if not code and url_match:
         code = url_match.group(1)
-    url = f"https://reclub.co/m/{code}" if code else page_url
+    # Keep the input URL, including a private-meet ?at= token.
+    if page_url.startswith("http://") or page_url.startswith("https://"):
+        url = page_url
+    elif code:
+        url = f"https://reclub.co/m/{code}"
+    else:
+        url = page_url
 
     players = confirmed_players(bundle)
     confirmed_count = len(players)

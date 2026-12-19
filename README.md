@@ -35,7 +35,7 @@ CSV files are written to `output/`.
 | Shared fee | Amount each confirmed player owes |
 | Player | Player name. A plus-one is written as `Name (Host +1)` |
 | Player URL | Profile URL. Guests without a Reclub account are left blank. A plus-one uses the host's profile URL |
-| Game URL | Meet URL |
+| Game URL | The meet URL as given, including a private-meet `?at=` token |
 
 ## Fees
 
